@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { WakingNotice } from '../components/BackendStatus';
 import { useAuth } from '../context/AuthContext';
 
 const inputBase =
@@ -38,7 +39,7 @@ export default function Register({ onGoLogin }) {
           className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-2xl p-6 space-y-4"
         >
           {error ? (
-            <div className="text-sm text-[#E35E28] border border-red-500/30 bg-red-500/10 rounded-lg px-3 py-2">
+            <div role="alert" className="text-sm text-[#E35E28] border border-red-500/30 bg-red-500/10 rounded-lg px-3 py-2">
               {error}
             </div>
           ) : null}
@@ -94,14 +95,17 @@ export default function Register({ onGoLogin }) {
           >
             {loading ? 'Creating account…' : 'Create account'}
           </button>
+
+          {loading ? <WakingNotice /> : null}
         </form>
 
         <p className="text-center text-sm text-gray-400">
           Already have an account?{' '}
           <button
             type="button"
+            disabled={loading}
             onClick={() => onGoLogin?.()}
-            className="text-[#E35E28] hover:underline underline-offset-4"
+            className="text-[#E35E28] hover:underline underline-offset-4 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Sign in
           </button>

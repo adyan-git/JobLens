@@ -1,22 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
+import { LoadError, WakingNotice } from '../components/BackendStatus';
 import StatsCard from '../components/StatsCard';
 import { fetchAllJobsFromBackend } from '../services/jobService';
 import { generateJobInsightsThing } from '../utils/insightGenerator';
 import { normalizeJobRoleTitle } from '../utils/roleNormalize';
 
 export default function Dashboard({ onViewAllInsightsThing }) {
-  const [jobListDataThing, setJobListDataThing] = useState([]);
+  const [jobListDataThing, setJobListDataThing] = useState(null);
+  const [loadErrorThing, setLoadErrorThing] = useState('');
+  const [reloadCountThing, setReloadCountThing] = useState(0);
   const [isLoadingDashboardThing, setIsLoadingDashboardThing] = useState(true);
 
   useEffect(() => {
     async function refreshDashboard() {
       try {
         setIsLoadingDashboardThing(true);
+        setLoadErrorThing('');
         const jobs = await fetchAllJobsFromBackend();
         setJobListDataThing(Array.isArray(jobs) ? jobs : []);
       } catch (err) {
         console.error('Error fetching jobs for dashboard:', err);
-        setJobListDataThing([]);
+        setLoadErrorThing(err?.message || "Couldn't load your jobs.");
       } finally {
         setIsLoadingDashboardThing(false);
       }
@@ -30,7 +34,7 @@ export default function Dashboard({ onViewAllInsightsThing }) {
     return () => {
       window.removeEventListener('jobSaved', onJobSaved);
     };
-  }, []);
+  }, [reloadCountThing]);
 
   const { dashboardStatsArray, recentJobThingData, dashboardInsightsThing } = useMemo(() => {
     const jobs = Array.isArray(jobListDataThing) ? jobListDataThing : [];
@@ -87,6 +91,8 @@ export default function Dashboard({ onViewAllInsightsThing }) {
     };
   }, [jobListDataThing]);
 
+  const hasLoadedThing = jobListDataThing !== null;
+
   const renderStatusBadge = (status) => {
     let colorCodeStr = 'bg-gray-500/15 text-gray-300 border border-gray-500/25';
     
@@ -104,7 +110,14 @@ export default function Dashboard({ onViewAllInsightsThing }) {
 
   return (
     <div className="p-6 space-y-6 h-full max-w-7xl mx-auto">
-      
+      {loadErrorThing ? (
+        <LoadError
+          message={loadErrorThing}
+          onRetry={() => setReloadCountThing((n) => n + 1)}
+        />
+      ) : null}
+      {isLoadingDashboardThing ? <WakingNotice /> : null}
+
       <section>
         <h2 className="text-xl font-bold text-white mb-4">Overview</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -112,7 +125,7 @@ export default function Dashboard({ onViewAllInsightsThing }) {
             <StatsCard 
               key={index} 
               title={stat.title} 
-              value={stat.value} 
+              value={hasLoadedThing ? stat.value : '–'}
             />
           ))}
         </div>
@@ -123,6 +136,8 @@ export default function Dashboard({ onViewAllInsightsThing }) {
         
         {isLoadingDashboardThing ? (
           <div className="text-gray-300">Loading dashboard...</div>
+        ) : !hasLoadedThing ? (
+          <div className="text-gray-400">Your applications couldn&apos;t be loaded.</div>
         ) : recentJobThingData.length === 0 ? (
           <div className="py-12 flex items-center justify-center">
             <div className="text-center max-w-md">
@@ -165,6 +180,8 @@ export default function Dashboard({ onViewAllInsightsThing }) {
         
         {isLoadingDashboardThing ? (
           <div className="text-gray-300">Generating insights...</div>
+        ) : !hasLoadedThing ? (
+          <div className="text-gray-400">Insights couldn&apos;t be loaded.</div>
         ) : dashboardInsightsThing.length === 0 ? (
           <div className="py-12 flex items-center justify-center">
             <div className="text-center max-w-md text-gray-400 text-sm border border-[#2a2a2a] rounded-xl p-4 bg-[#151515]">

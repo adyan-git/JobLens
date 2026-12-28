@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { LoadError, WakingNotice } from '../components/BackendStatus';
 import Filters from '../components/Filters';
 import JobList from '../features/jobs/JobList';
 import NotesPanel from '../features/jobs/NotesPanel';
@@ -20,7 +21,9 @@ function buildRoleOptionsFromJobs(jobs) {
 }
 
 export default function Jobs() {
-  const [jobListDataThing, setJobListDataThing] = useState([]);
+  const [jobListDataThing, setJobListDataThing] = useState(null);
+  const [loadErrorThing, setLoadErrorThing] = useState('');
+  const [reloadCountThing, setReloadCountThing] = useState(0);
   const [isLoadingJobs, setIsLoadingJobs] = useState(true);
   const [selectedJobForNotesThing, setSelectedJobForNotesThing] = useState(null);
   const [showNotesPanelThing, setShowNotesPanelThing] = useState(false);
@@ -31,11 +34,12 @@ export default function Jobs() {
     async function refreshJobs() {
       try {
         setIsLoadingJobs(true);
+        setLoadErrorThing('');
         const jobs = await fetchAllJobsFromBackend();
         setJobListDataThing(Array.isArray(jobs) ? jobs : []);
       } catch (err) {
         console.error('Error fetching jobs:', err);
-        setJobListDataThing([]);
+        setLoadErrorThing(err?.message || "Couldn't load your jobs.");
       } finally {
         setIsLoadingJobs(false);
       }
@@ -49,7 +53,7 @@ export default function Jobs() {
     return () => {
       window.removeEventListener('jobSaved', onJobSaved);
     };
-  }, []);
+  }, [reloadCountThing]);
 
   const roleOptionsThing = useMemo(
     () => buildRoleOptionsFromJobs(jobListDataThing),
@@ -115,6 +119,14 @@ export default function Jobs() {
         <h2 className="text-3xl font-bold text-white">Jobs</h2>
       </div>
 
+      {loadErrorThing ? (
+        <LoadError
+          message={loadErrorThing}
+          onRetry={() => setReloadCountThing((n) => n + 1)}
+        />
+      ) : null}
+      {isLoadingJobs ? <WakingNotice /> : null}
+
       <Filters
         roleOptionsThing={roleOptionsThing}
         selectedStatusThing={selectedStatusThing}
@@ -127,7 +139,7 @@ export default function Jobs() {
       <div className="pt-2">
         {isLoadingJobs ? (
           <div className="text-gray-300">Loading jobs...</div>
-        ) : (
+        ) : jobListDataThing === null ? null : (
           <JobList jobs={filteredJobsThing} onViewNotesThing={openNotesPanel} />
         )}
       </div>

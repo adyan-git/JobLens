@@ -1,3 +1,5 @@
+import { fetchWhenAwake } from './backendWake';
+
 const backendBaseUrl =
   import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
 
@@ -10,14 +12,18 @@ function authHeaders() {
 }
 
 export async function fetchAllJobsFromBackend() {
-  const response = await fetch(`${backendBaseUrl}/api/jobs`, {
+  const response = await fetchWhenAwake('/api/jobs', {
     headers: {
       ...authHeaders(),
     },
   });
 
+  if (response.status === 401) {
+    throw new Error('Your session has expired. Please log out and sign in again.');
+  }
+
   if (!response.ok) {
-    throw new Error(`Failed to fetch jobs: ${response.status}`);
+    throw new Error(`Couldn't load your jobs (${response.status}).`);
   }
 
   return response.json();
